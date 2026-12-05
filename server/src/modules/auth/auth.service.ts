@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { env } from '../../config/env';
-import { logger } from '../../config/logger';
+import { logger, type Logger } from '../../config/logger';
 import { query, queryOne, withTransaction } from '../../db/pool';
 import {
   BadRequestError,
@@ -341,8 +341,9 @@ async function assertRegistered(email: string): Promise<never> {
   );
 }
 
-export async function login(input: LoginInput): Promise<UserRow> {
+export async function login(input: LoginInput, log: Logger = logger): Promise<UserRow> {
   const row = await queryOne<UserRow>(`${USER_SELECT} WHERE lower(u.email) = lower($1)`, [input.email]);
+  log.info({ found: !!row, status: row?.status, hasPassword: !!row?.password_hash }, 'Login: user lookup done');
 
   if (!row || row.status === 'deleted') await assertRegistered(input.email);
   const user = row!;
