@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 import { env } from '../../config/env';
 import { asyncHandler, clientIp, ok } from '../../utils/http';
-import { UnauthorizedError } from '../../utils/errors';
+import { AppError, UnauthorizedError } from '../../utils/errors';
+import { logger } from '../../config/logger';
 import { currentUser } from '../../middleware/auth';
 import * as authService from './auth.service';
 import { revokeRefreshToken, rotateRefreshToken, signAccessToken } from './token.service';
@@ -38,14 +39,39 @@ export const register = asyncHandler(async (req, res) => {
 });
 
 export const login = asyncHandler(async (req, res) => {
-  const row = await authService.login(req.body);
-  const tokens = await authService.createSession(row, requestContext(req));
-  setRefreshCookie(res, tokens.refreshToken, tokens.expiresAt);
-  return ok(res, {
-    user: authService.toPublicUser(row),
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
+  const log = logger.child({
+    scope: 'auth.login',
+    requestId: res.getHeader('x-request-id'),
+    email: req.body?.email,
+    ip: clientIp(req),
   });
+  log.info('Login attempt');
+
+  // Names the stage that was running when something threw, so a log line says
+  // whether the database lookup, password check, or session creation broke.
+  let step = 'verify_credentials';
+  try {
+    const row = await authService.login(req.body, log);
+
+    step = 'create_session';
+    const tokens = await authService.createSession(row, requestContext(req));
+
+    step = 'send_response';
+    setRefreshCookie(res, tokens.refreshToken, tokens.expiresAt);
+    log.info({ userId: row.id, role: row.role }, 'Login succeeded');
+    return ok(res, {
+      user: authService.toPublicUser(row),
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    });
+  } catch (err) {
+    if (err instanceof AppError && err.status < 500) {
+      log.warn({ step, code: err.code }, `Login rejected: ${err.message}`);
+    } else {
+      log.error({ step, err }, `Login failed at ${step}: ${(err as Error)?.message ?? String(err)}`);
+    }
+    throw err;
+  }
 });
 
 /**

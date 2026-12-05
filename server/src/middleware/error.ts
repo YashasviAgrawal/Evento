@@ -85,18 +85,36 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
 
   const requestId = res.getHeader('x-request-id');
+  const rawMessage =
+    err instanceof Error ? err.message : typeof err === 'string' ? err : undefined;
+  const logContext = {
+    requestId,
+    method: req.method,
+    url: req.originalUrl,
+    status: appError.status,
+    code: appError.code,
+    userId: req.user?.id,
+  };
 
   if (appError.status >= 500) {
-    logger.error({ err, path: req.path, method: req.method, requestId }, 'Unhandled error');
+    // `err` goes through pino's error serializer: type, message, stack, and any
+    // extra fields such as a Postgres error's code/detail/hint/constraint.
+    logger.error(
+      { ...logContext, err },
+      `Unhandled error on ${req.method} ${req.originalUrl}: ${rawMessage ?? 'unknown error'}`,
+    );
   } else {
-    logger.debug({ code: appError.code, path: req.path, requestId }, appError.message);
+    logger.warn(logContext, `${appError.code} on ${req.method} ${req.originalUrl}: ${appError.message}`);
   }
 
   res.status(appError.status).json({
     success: false,
     error: {
       code: appError.code,
-      message: appError.expose ? appError.message : 'Something went wrong on our side',
+      // TEMPORARY (debugging the Hostinger deploy): 5xx responses carry the real
+      // error message. Revert to the generic message before go-live, since it can
+      // leak internals such as SQL or hostnames.
+      message: appError.expose ? appError.message : rawMessage || 'Something went wrong on our side',
       ...(appError.details !== undefined ? { details: appError.details } : {}),
       ...(requestId ? { requestId } : {}),
       ...(env.isProd || appError.status < 500 ? {} : { stack: (err as Error)?.stack }),

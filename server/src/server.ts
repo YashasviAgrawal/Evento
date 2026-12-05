@@ -58,7 +58,8 @@ async function main(): Promise<void> {
   process.on('SIGINT', () => shutdown('SIGINT'));
 
   process.on('unhandledRejection', (reason) => {
-    logger.error({ reason }, 'Unhandled promise rejection');
+    // Under the `err` key so pino serializes it; under `reason` an Error logs as `{}`.
+    logger.error({ err: reason }, 'Unhandled promise rejection');
   });
   process.on('uncaughtException', (err) => {
     logger.fatal({ err }, 'Uncaught exception — exiting');
