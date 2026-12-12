@@ -20,7 +20,8 @@ export async function Footer() {
           <a href={`${EVENTS_URL}/about`} className="text-ink-600 hover:text-ink-900">About Tixit</a>
           <Link href="/pay" className="text-ink-600 hover:text-ink-900">Pay your bill</Link>
           <a href={`${EVENTS_URL}/terms`} className="text-ink-600 hover:text-ink-900">Terms</a>
-          <Link href="/partner" className="text-ink-600 hover:text-ink-900">For restaurants</Link>
+          <Link href="/list-your-restaurant" className="text-ink-600 hover:text-ink-900">List your restaurant</Link>
+          <Link href="/partner" className="text-ink-600 hover:text-ink-900">Partner console</Link>
           <a href={`${EVENTS_URL}/privacy`} className="text-ink-600 hover:text-ink-900">Privacy</a>
           <a href={EVENTS_URL} className="text-ink-600 hover:text-ink-900">Tixit Events</a>
           <a href={`${EVENTS_URL}/support`} className="text-ink-600 hover:text-ink-900">Support</a>

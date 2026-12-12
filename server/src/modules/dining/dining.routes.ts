@@ -15,11 +15,23 @@ import * as reviews from './reviews.service';
 import { getPublicMenu } from './menu/menu.service';
 import * as festivals from './festivals/festival.service';
 import * as cover from './reservations/cover.service';
+import * as applications from './restaurant-applications.service';
 // Registers the outbox handlers for dine-in emails.
 import './notifications';
 
 /** Public discovery plus the signed-in diner's bookings and bills. */
 const router = Router();
+
+router.get('/restaurant-applications', authenticate, asyncHandler(async (req, res) =>
+  ok(res, await applications.listApplications(currentUser(req).id)),
+));
+router.post(
+  '/restaurant-applications',
+  authenticate,
+  bookingLimiter,
+  validate({ body: applications.applicationInput }),
+  asyncHandler(async (req, res) => ok(res, await applications.submitApplication(currentUser(req).id, req.body), 201)),
+);
 
 const bool = z
   .enum(['true', 'false', '1', '0'])

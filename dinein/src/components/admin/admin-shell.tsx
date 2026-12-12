@@ -52,6 +52,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <nav className="mt-8 space-y-1" aria-label="Admin">
           {[
             { href: '/admin', label: 'Restaurants', icon: Store, active: pathname === '/admin' || /^\/admin\/[0-9a-f-]{36}/.test(pathname) },
+            { href: '/admin/applications', label: 'Applications', icon: Inbox, active: pathname.startsWith('/admin/applications') },
             { href: '/admin/offers', label: 'Codes & bank offers', icon: Tag, active: pathname.startsWith('/admin/offers') },
             { href: '/admin/campaigns', label: 'Campaigns', icon: Megaphone, active: pathname.startsWith('/admin/campaigns') },
             { href: '/admin/invoices', label: 'Invoices', icon: FileText, active: pathname.startsWith('/admin/invoices') },
@@ -79,6 +80,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <p className="font-bold">Tixit Admin · Dine-in</p>
           <span className="scrollbar-none flex max-w-full gap-1.5 overflow-x-auto">
             <Link href="/admin" className="glass rounded-full px-3 py-1.5 text-xs font-bold">Restaurants</Link>
+            <Link href="/admin/applications" className="glass rounded-full px-3 py-1.5 text-xs font-bold">Applications</Link>
             <Link href="/admin/offers" className="glass rounded-full px-3 py-1.5 text-xs font-bold">Offers</Link>
             <Link href="/admin/campaigns" className="glass rounded-full px-3 py-1.5 text-xs font-bold">Campaigns</Link>
             <Link href="/admin/invoices" className="glass rounded-full px-3 py-1.5 text-xs font-bold">Invoices</Link>

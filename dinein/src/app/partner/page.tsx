@@ -8,7 +8,6 @@ import { usePartnerRestaurants } from '@/components/partner/use-partner';
 import { Photo } from '@/components/ui/photo';
 import { EmptyState, Spinner } from '@/components/ui/feedback';
 import { Wordmark } from '@/components/shell/site-header';
-import { EVENTS_URL } from '@/lib/urls';
 
 export default function PartnerHome() {
   const router = useRouter();
@@ -58,9 +57,9 @@ export default function PartnerHome() {
           title="No restaurant linked to this account"
           body="If you run a restaurant, our partnerships team will set you up — your existing Tixit login is all you need."
           action={
-            <a href={`${EVENTS_URL}/support`} className="press inline-flex h-11 items-center rounded-2xl bg-ink-900 px-5 text-sm font-bold text-white">
-              Talk to us
-            </a>
+            <Link href="/list-your-restaurant" className="press inline-flex h-11 items-center rounded-2xl bg-ink-900 px-5 text-sm font-bold text-white">
+              List your restaurant
+            </Link>
           }
         />
       )}

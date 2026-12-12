@@ -5,6 +5,7 @@ import { validate } from '../../../middleware/validate';
 import { asyncHandler, ok } from '../../../utils/http';
 import { audit } from '../../../services/audit.service';
 import * as admin from './dining-admin.service';
+import * as applications from '../restaurant-applications.service';
 import * as reviews from '../reviews.service';
 import * as invoices from '../invoices/invoice.service';
 import * as festivals from '../festivals/festival.service';
@@ -19,6 +20,15 @@ const router = Router();
 router.use(authenticate, requireAdmin);
 
 const idParam = z.object({ id: z.string().uuid() });
+
+router.get('/restaurant-applications', asyncHandler(async (_req, res) =>
+  ok(res, await applications.listApplicationsForAdmin()),
+));
+router.patch(
+  '/restaurant-applications/:id',
+  validate({ params: idParam, body: applications.applicationDecision }),
+  asyncHandler(async (req, res) => ok(res, await applications.reviewApplication(req.params.id!, currentUser(req).id, req.body))),
+);
 
 router.get('/restaurants', asyncHandler(async (_req, res) => ok(res, await admin.listAllRestaurants())));
 

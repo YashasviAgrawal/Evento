@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PoolClient } from 'pg';
 import { query, queryOne, withTransaction } from '../../../db/pool';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../utils/errors';
 import { readableCode, uniqueSlug } from '../../../utils/ids';
@@ -73,11 +74,10 @@ export async function listAllRestaurants() {
   }));
 }
 
-export async function createRestaurant(input: RestaurantInput, adminId: string) {
-  const city = await queryOne<{ id: string }>('SELECT id FROM cities WHERE slug = $1', [input.citySlug]);
-  if (!city) throw new BadRequestError('Unknown city', 'UNKNOWN_CITY');
-
-  return withTransaction(async (client) => {
+export async function createRestaurant(input: RestaurantInput, adminId: string, transaction?: PoolClient, applicantId?: string) {
+  const create = async (client: PoolClient) => {
+    const { rows: [city] } = await client.query<{ id: string }>('SELECT id FROM cities WHERE slug = $1', [input.citySlug]);
+    if (!city) throw new BadRequestError('Unknown city', 'UNKNOWN_CITY');
     const { rows } = await client.query<{ id: string; slug: string }>(
       `INSERT INTO dining.restaurants (slug, name, description, city_id, locality, address, lat, lng, phone,
                                        cost_for_two_paise, cuisines, tags, hours, cover_url, status,
@@ -116,16 +116,21 @@ export async function createRestaurant(input: RestaurantInput, adminId: string) 
       );
     }
 
+    let ownerId = applicantId;
     if (input.ownerEmail) {
       const owner = await client.query<{ id: string }>('SELECT id FROM users WHERE lower(email) = lower($1)', [input.ownerEmail]);
       if (!owner.rows[0]) throw new BadRequestError('No Tixit account uses that owner email yet', 'OWNER_NOT_FOUND');
+      ownerId = owner.rows[0].id;
+    }
+    if (ownerId) {
       await client.query(
         `INSERT INTO dining.restaurant_members (restaurant_id, user_id, role, invited_by) VALUES ($1, $2, 'owner', $3)`,
-        [restaurant.id, owner.rows[0].id, adminId],
+        [restaurant.id, ownerId, adminId],
       );
     }
     return restaurant;
-  });
+  };
+  return transaction ? create(transaction) : withTransaction(create);
 }
 
 export async function setRestaurantStatus(id: string, status: 'live' | 'paused' | 'delisted' | 'pending_review') {
