@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronRight, Plus, Search, Store } from 'lucide-react';
-import { ApiError, api } from '@tixit/session';
+import { ApiError, api, uploadForm } from '@tixit/session';
 import type { AdminRestaurantRow } from '@/lib/types';
 import { cn } from '@/lib/format';
 import { STATUS_LABEL, STATUS_STYLE } from '@/components/admin/admin-shell';
@@ -71,6 +71,16 @@ export default function AdminRestaurantsPage() {
     (list.data ?? []).forEach((row) => (map[row.status] = (map[row.status] ?? 0) + 1));
     return map;
   }, [list.data]);
+
+  const coverUpload = useMutation({
+    mutationFn: async (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('folder', 'restaurants');
+      return uploadForm<{ url: string }>('/uploads/image', body);
+    },
+    onSuccess: ({ url }) => setForm((current) => ({ ...current, coverUrl: url })),
+  });
 
   const create = useMutation({
     mutationFn: async () => {
@@ -189,7 +199,7 @@ export default function AdminRestaurantsPage() {
         title="Onboard a restaurant"
         subtitle="It starts in review with sensible lunch and dinner hours; take it live when KYC is done."
         footer={
-          <button onClick={() => create.mutate()} disabled={create.isPending} className="press mb-1 h-12 w-full rounded-2xl bg-ink-900 font-bold text-white disabled:opacity-60">
+          <button onClick={() => create.mutate()} disabled={create.isPending || coverUpload.isPending} className="press mb-1 h-12 w-full rounded-2xl bg-ink-900 font-bold text-white disabled:opacity-60">
             {create.isPending ? 'Creating…' : 'Create restaurant'}
           </button>
         }
@@ -215,7 +225,31 @@ export default function AdminRestaurantsPage() {
           </div>
           {field('cuisines', 'Cuisines (comma separated)', { placeholder: 'North Indian, Mughlai' })}
           {field('tags', 'Tags (comma separated)', { placeholder: 'rooftop, date night, bar' })}
-          {field('coverUrl', 'Cover photo URL', { placeholder: 'https://res.cloudinary.com/…' })}
+          <div className="space-y-2">
+            {field('coverUrl', 'Cover photo URL', {
+              placeholder: 'https://res.cloudinary.com/…',
+              disabled: coverUpload.isPending,
+            })}
+            <label className="inline-flex cursor-pointer items-center rounded-xl border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 focus-within:ring-2 focus-within:ring-brand-500 has-[:disabled]:cursor-default has-[:disabled]:opacity-60">
+              {coverUpload.isPending ? 'Uploading cover photo…' : 'Upload cover photo'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                className="sr-only"
+                disabled={coverUpload.isPending || create.isPending}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) coverUpload.mutate(file);
+                }}
+              />
+            </label>
+            {coverUpload.isError && (
+              <p role="alert" className="text-sm text-rose-700">
+                {coverUpload.error instanceof ApiError ? coverUpload.error.message : 'Could not upload the cover photo'}
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             {field('commissionPercent', 'Commission %', { inputMode: 'decimal' })}
             {field('serviceChargePercent', 'Service charge %', { inputMode: 'decimal' })}
