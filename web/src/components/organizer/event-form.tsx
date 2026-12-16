@@ -49,7 +49,11 @@ function toIso(value: string): string {
   return new Date(value).toISOString();
 }
 
-export function EventForm({ eventId }: { eventId?: string }) {
+/**
+ * `returnTo` is where to go after saving an edit; the admin console passes its
+ * own event page so admins are not sent into the organizer dashboard.
+ */
+export function EventForm({ eventId, returnTo }: { eventId?: string; returnTo?: string }) {
   const router = useRouter();
   const toast = useToast();
   const isEdit = Boolean(eventId);
@@ -251,7 +255,7 @@ export function EventForm({ eventId }: { eventId?: string }) {
       if (isEdit) {
         await api.patch(`/organizer/events/${eventId}`, payload);
         toast.success('Event updated');
-        router.push(`/organizer/events/${eventId}`);
+        router.push(returnTo ?? `/organizer/events/${eventId}`);
       } else {
         const { data } = await api.post<{ id: string }>('/organizer/events', payload);
         toast.success('Event created', 'Add finishing touches, then submit it for review.');

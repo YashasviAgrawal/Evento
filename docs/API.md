@@ -157,13 +157,13 @@ GET /events?q=jazz&city=mumbai&when=weekend&price=paid&sort=price_low&page=1
 | GET | `/` | The caller's events, filterable by status. |
 | POST | `/` | Create an event (verified organizers only). Accepts inline venue and tiers. |
 | GET | `/:id` | Full detail including unpublished. |
-| PATCH | `/:id` | Update the listing. |
+| PATCH | `/:id` | Update the listing, in any status. An approved event stays live while edited (no second review); the edit is audited with its status and the fields sent. |
 | DELETE | `/:id` | Delete — refused once confirmed bookings exist. |
 | POST | `/:id/submit` | Submit for admin review. |
 | POST | `/:id/pause` · `/:id/resume` | Stop / restart bookings on a live event. |
 | GET | `/:id/ticket-types` | List tiers. |
 | POST | `/:id/ticket-types` | Add a tier. |
-| PATCH | `/:id/ticket-types/:ticketTypeId` | Update a tier. Capacity cannot drop below sold + held. |
+| PATCH | `/:id/ticket-types/:ticketTypeId` | Update a tier, in any event status (including after approval; organizers on their own events, admins on any). Capacity cannot drop below sold + held; seats per ticket is fixed once any are sold or held; price changes apply to new bookings only. Audited as `ticket_type.updated`. |
 | DELETE | `/:id/ticket-types/:ticketTypeId` | Delete — refused once any are sold. |
 
 Lifecycle: `draft → pending_review → published ⇄ paused → completed`, with `rejected` and

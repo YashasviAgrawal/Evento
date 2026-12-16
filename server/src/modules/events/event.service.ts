@@ -7,6 +7,7 @@ import { rupeesToPaise } from '../../utils/money';
 import { getSettings } from '../../services/settings.service';
 import type { AuthenticatedUser } from '../../middleware/auth';
 import type { CreateEventInput, EventListQuery, TicketTypeInput, UpdateEventInput } from './event.schema';
+import { checkTicketTypeEdit, type TicketTypeChange } from './ticket-type.rules';
 
 /* ────────────────────────────── shapes ────────────────────────────── */
 
@@ -791,24 +792,35 @@ export async function updateTicketType(
   ticketTypeId: string,
   eventId: string,
   input: Partial<TicketTypeInput>,
-): Promise<void> {
-  await withTransaction(async (client) => {
-    const { rows } = await client.query<{ quantity_sold: number; quantity_held: number }>(
-      'SELECT quantity_sold, quantity_held FROM ticket_types WHERE id = $1 AND event_id = $2 FOR UPDATE',
+): Promise<TicketTypeChange[]> {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<Record<string, unknown>>(
+      `SELECT name, price_paise, quantity_total, quantity_sold, quantity_held, min_per_order, max_per_order,
+              seats_per_ticket, sale_starts_at, sale_ends_at, is_active
+         FROM ticket_types WHERE id = $1 AND event_id = $2 FOR UPDATE`,
       [ticketTypeId, eventId],
     );
-    const existing = rows[0];
-    if (!existing) throw new NotFoundError('Ticket type');
+    const row = rows[0];
+    if (!row) throw new NotFoundError('Ticket type');
 
-    // Shrinking capacity below what is already committed would break the
-    // not-oversold invariant, so it is rejected with a clear message.
-    const committed = Number(existing.quantity_sold) + Number(existing.quantity_held);
-    if (input.quantityTotal !== undefined && input.quantityTotal < committed) {
-      throw new ConflictError(
-        `Capacity cannot be reduced below the ${committed} ticket(s) already sold or held`,
-        'CAPACITY_BELOW_SOLD',
-      );
-    }
+    // Tiers stay editable after the event is approved; these checks are what
+    // protect customers who have already booked (see ticket-type.rules.ts).
+    const changes = checkTicketTypeEdit(
+      {
+        name: row.name as string,
+        pricePaise: Number(row.price_paise),
+        quantityTotal: Number(row.quantity_total),
+        quantitySold: Number(row.quantity_sold),
+        quantityHeld: Number(row.quantity_held),
+        minPerOrder: Number(row.min_per_order),
+        maxPerOrder: Number(row.max_per_order),
+        seatsPerTicket: Number(row.seats_per_ticket),
+        saleStartsAt: (row.sale_starts_at as Date | null) ?? null,
+        saleEndsAt: (row.sale_ends_at as Date | null) ?? null,
+        isActive: row.is_active as boolean,
+      },
+      input,
+    );
 
     await client.query(
       `UPDATE ticket_types SET
@@ -844,6 +856,7 @@ export async function updateTicketType(
     );
 
     await recalculateEventAggregates(client, eventId);
+    return changes;
   });
 }
 

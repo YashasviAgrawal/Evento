@@ -200,6 +200,12 @@ export const getMyEvent = asyncHandler(async (req, res) => {
   return ok(res, event);
 });
 
+/**
+ * Edit an event's listing. Allowed in every status, including after approval:
+ * an approved event stays live while it is edited (no second review), and the
+ * edit is written to the audit log with the status it had and the fields sent,
+ * so admins can see what changed on a live listing.
+ */
 export const updateEvent = asyncHandler(async (req, res) => {
   const user = currentUser(req);
   const event = await eventService.assertEventOwnership(req.params.id, user);
@@ -211,6 +217,7 @@ export const updateEvent = asyncHandler(async (req, res) => {
     action: 'event.updated',
     entityType: 'event',
     entityId: req.params.id,
+    metadata: { status: event.status, fields: Object.keys(req.body ?? {}) },
   });
   return ok(res, { id: req.params.id, message: 'Event updated' });
 });
@@ -275,10 +282,25 @@ export const addTicketType = asyncHandler(async (req, res) => {
   return ok(res, created, 201);
 });
 
+/**
+ * Edit a ticket tier. Organizers (on their own events) and admins can do this
+ * after approval too; ticket-type.rules.ts guards existing bookings.
+ */
 export const updateTicketType = asyncHandler(async (req, res) => {
-  await eventService.assertEventOwnership(req.params.id, currentUser(req));
-  await eventService.updateTicketType(req.params.ticketTypeId, req.params.id, req.body);
+  const user = currentUser(req);
+  const event = await eventService.assertEventOwnership(req.params.id, user);
+  const changes = await eventService.updateTicketType(req.params.ticketTypeId, req.params.id, req.body);
   invalidateCache('events:');
+  if (changes.length > 0) {
+    await audit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: 'ticket_type.updated',
+      entityType: 'ticket_type',
+      entityId: req.params.ticketTypeId,
+      metadata: { eventId: req.params.id, eventStatus: event.status, changes },
+    });
+  }
   return ok(res, { message: 'Ticket type updated' });
 });
 

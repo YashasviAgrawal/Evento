@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { Archive, ArchiveRestore, Check, Eye, Search, Star, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, Eye, Pencil, Search, Star, X } from 'lucide-react';
 import { api, ApiError, type PageMeta } from '@/lib/api';
 import { PageHeader } from '@/components/dashboard/shell';
 import { Button } from '@/components/ui/button';
@@ -259,6 +259,14 @@ function EventModeration() {
                   >
                     <Eye className="h-3.5 w-3.5" />
                     Preview
+                  </Link>
+
+                  <Link
+                    href={`/admin/events/${event.id}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-300 px-3 text-xs font-medium text-ink-700 transition hover:bg-ink-50"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
                   </Link>
 
                   {event.status === 'published' && (
