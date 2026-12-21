@@ -24,7 +24,10 @@ const nextConfig = {
   outputFileTracingRoot: configDir,
   reactStrictMode: true,
   poweredByHeader: false,
-  env: publicEnv,
+  env: {
+    ...publicEnv,
+    NEXT_PUBLIC_USE_API_PROXY: process.env.CLOUDFLARE_DEPLOYMENT === '1' ? '1' : '0',
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },

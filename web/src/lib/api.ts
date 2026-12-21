@@ -7,7 +7,12 @@
  * a spurious "please sign in" to someone mid-checkout.
  */
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+// Browser requests share the frontend origin so the strict refresh cookie
+// also works when the API and the site live on different domains.
+export const API_URL =
+  typeof window !== 'undefined' && process.env.NEXT_PUBLIC_USE_API_PROXY === '1'
+    ? window.location.origin + '/api/v1'
+    : process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
 const ACCESS_TOKEN_KEY = 'evento.accessToken';
 const REFRESH_TOKEN_KEY = 'evento.refreshToken';

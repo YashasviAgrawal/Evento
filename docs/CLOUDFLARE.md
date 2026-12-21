@@ -89,12 +89,17 @@ frontend build rejects missing URLs, localhost URLs, and URLs containing credent
 ## Deploy
 
 Run these commands from the repository root with Node 22.19 or newer.
-The external API must allow credentialed requests from the frontend origin.
+Cloudflare builds route browser API calls through the frontend's own
+`/api/v1` endpoint. The Worker forwards them to `NEXT_PUBLIC_API_URL`.
+Use the external API URL here to avoid a loop. This lets the browser use
+the same origin for sign-in, the refresh cookie, and authenticated requests.
+Server-rendered pages contact the external API directly.
 
 ```sh
 export NEXT_PUBLIC_API_URL=https://api.tixit.in/api/v1
 export NEXT_PUBLIC_SITE_URL=https://evento-web.yashasvibansal03.workers.dev
 npm --prefix web ci
+node --test web/tests/api-proxy.test.mjs
 npm --prefix web run cf:build
 npm --prefix web run cf:deploy
 ```
