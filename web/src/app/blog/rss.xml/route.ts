@@ -7,7 +7,7 @@ import type { BlogPostCard } from '@/lib/types';
  * Still worth publishing: aggregators and newsletter tools consume it, and it
  * gives anyone syndicating the articles a canonical source to point back at.
  */
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? 'Tixit';

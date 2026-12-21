@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { fetchPublic, fetchPublicPaged } from '@/lib/api';
 import type { BlogCategory, BlogPostCard, Category, City, EventCard } from '@/lib/types';
 
+export const dynamic = 'force-dynamic';
+
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 
 const STATIC_ROUTES: Array<{ path: string; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency']; priority: number }> = [

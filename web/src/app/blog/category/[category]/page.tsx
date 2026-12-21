@@ -19,6 +19,7 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
+  if (process.env.CLOUDFLARE_DEPLOYMENT === '1') return [];
   const categories = await fetchPublic<BlogCategory[]>('/blog/categories', undefined, 600);
   // Only categories that have something in them. An empty category page is a
   // thin page, and pre-rendering one just invites it into the index.

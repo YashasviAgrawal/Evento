@@ -1,7 +1,9 @@
 # Deploy Evento on Cloudflare
 
-Use branch `deploy/cloudflare`. The backend is the `evento-api` Worker in `server`,
-and the Next.js frontend is the `evento-web` Worker in `web`, built with OpenNext.
+Use branch `deploy/cloudflare`. The Next.js frontend runs as the `evento-web` Worker
+in `web`, built with OpenNext. It uses the external API at `https://api.tixit.in/api/v1`.
+For normal releases, follow [Frontend build variables](#frontend-build-variables)
+and [Deploy](#deploy). The `evento-api` Worker is optional and deployed separately.
 These commands never run migrations, seed data, reset the database, or start the
 Node server's background scheduler. Use the existing PostgreSQL schema and data.
 Cloudflare builds also skip blog detail pre-rendering because those API requests
@@ -71,7 +73,7 @@ Runtime settings alone cannot change a value compiled into a Next.js browser bun
 
 | Name | Value |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `https://evento-api.yashasvibansal03.workers.dev/api/v1` |
+| `NEXT_PUBLIC_API_URL` | `https://api.tixit.in/api/v1` |
 | `NEXT_PUBLIC_SITE_URL` | `https://evento-web.yashasvibansal03.workers.dev` |
 | `NEXT_PUBLIC_SITE_NAME` | `Tixit`, or your preferred brand |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | The matching payment key ID, when enabled |
@@ -86,31 +88,27 @@ frontend build rejects missing URLs, localhost URLs, and URLs containing credent
 
 ## Deploy
 
-Deploy the backend first, using its default `workers.dev` hostname or a configured
-custom domain. With the backend origin known, build and deploy the frontend. The
-frontend origin can be determined from its Worker name and your account's Workers
-subdomain before its first deployment.
-
-From the repository root, after configuring runtime secrets and public build variables,
-run these commands with Node 22.19 or newer.
+Run these commands from the repository root with Node 22.19 or newer.
+The external API must allow credentialed requests from the frontend origin.
 
 ```sh
-npm --prefix server ci
-npm --prefix server run typecheck
-npm --prefix server run cf:build
-npm --prefix server run cf:deploy
-
+export NEXT_PUBLIC_API_URL=https://api.tixit.in/api/v1
+export NEXT_PUBLIC_SITE_URL=https://evento-web.yashasvibansal03.workers.dev
 npm --prefix web ci
 npm --prefix web run cf:build
 npm --prefix web run cf:deploy
 ```
 
+The organizer form, sitemap, RSS feed, and blog category pages load data on demand
+so the build environment does not need network access to the external API.
+
 The deployment commands use `--keep-vars` to preserve dashboard variables.
 Wrangler also retains encrypted runtime secrets. Build commands only produce
 artifacts. Backend `cf:build` uses Wrangler's dry run.
 
-For Cloudflare Workers Builds connected to GitHub, use two Worker projects from
-the same repository with production branch `deploy/cloudflare`.
+For Cloudflare Workers Builds connected to GitHub, use the frontend settings below
+and production branch `deploy/cloudflare`. Only use the backend column if you
+intend to deploy a separate API Worker.
 Both project directories pin Node 24.22.3 in `.node-version` for the build tools.
 
 | Setting | Backend | Frontend |

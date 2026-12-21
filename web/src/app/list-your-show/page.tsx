@@ -35,7 +35,8 @@ import type { Category, City } from '@/lib/types';
 import { ButtonLink } from '@/components/ui/button';
 import { ListYourShowForm } from '@/components/organizer/list-your-show-form';
 
-export const revalidate = 3600;
+// Load the external catalog at request time so a build outage cannot empty the form.
+export const dynamic = 'force-dynamic';
 
 const TITLE = 'List Your Show';
 const DESCRIPTION =
