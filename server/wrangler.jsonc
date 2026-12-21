@@ -11,6 +11,9 @@
   },
   "vars": {
     "NODE_ENV": "production",
+    "API_BASE_URL": "https://evento-api.yashasvibansal03.workers.dev",
+    "WEB_BASE_URL": "https://evento-web.yashasvibansal03.workers.dev",
+    "CORS_ORIGINS": "https://evento-web.yashasvibansal03.workers.dev",
     "UPLOAD_DIR": "/tmp/uploads",
     "REQUIRE_DURABLE_UPLOADS": "true",
     "DATABASE_SSL": "true",
@@ -18,6 +21,6 @@
     "OTP_DEV_ECHO": "false",
     "HTTP_COMPRESSION": "false"
   }
-  // Add URLs and encrypted secrets in the Cloudflare dashboard. See
+  // Add encrypted secrets in the Cloudflare dashboard. See
   // docs/CLOUDFLARE.md. No schema, seed, cron or migration commands run here.
 }

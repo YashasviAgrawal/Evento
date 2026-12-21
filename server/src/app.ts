@@ -111,7 +111,7 @@ export function createApp(): Express {
         environment: env.nodeEnv,
         database: dbUp ? 'up' : 'down',
         integrations: {
-          razorpay: env.razorpay.enabled ? 'live' : 'mock',
+          razorpay: env.razorpay.enabled ? 'live' : env.isProd ? 'disabled' : 'mock',
           email: env.mail.enabled ? 'resend' : 'console',
           storage: env.storage.cloudinaryEnabled ? 'cloudinary' : env.storage.requireDurableUploads ? 'unconfigured' : 'local',
           googleAuth: env.google.enabled ? 'configured' : 'disabled',
@@ -132,7 +132,14 @@ export function createApp(): Express {
   api.use('/catalog', catalogRoutes);
   api.use('/events', publicEventRoutes);
   api.use('/bookings', bookingRoutes);
-  api.use('/payments', paymentRoutes);
+  if (env.isProd && !env.razorpay.enabled) {
+    // Never issue a self-signed demo payment on a public deployment.
+    api.use('/payments', (_req, res) => {
+      res.status(503).json({ success: false, error: { code: 'PAYMENTS_UNAVAILABLE', message: 'Payments are unavailable' } });
+    });
+  } else {
+    api.use('/payments', paymentRoutes);
+  }
   api.use('/tickets', ticketRoutes);
   api.use('/organizer/events', organizerEventRoutes);
   api.use('/organizer/coupons', organizerCouponRoutes);

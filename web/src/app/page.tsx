@@ -25,7 +25,7 @@ import { Hero } from '@/components/home/hero';
 import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/index';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 // Matches the fixed icon names seeded onto `categories.icon` in
 // 0002_reference_data.sql. A named import map (instead of `import * as
@@ -62,7 +62,7 @@ export default async function HomePage() {
         <EmptyState
           icon={<TicketCheck className="h-10 w-10" />}
           title="We can’t reach the events service right now"
-          description="Make sure the API is running on port 4000, then refresh this page."
+          description="Please try again in a few minutes."
           action={<ButtonLink href="/">Try again</ButtonLink>}
         />
       </div>

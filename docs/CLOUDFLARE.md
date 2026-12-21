@@ -24,8 +24,14 @@ not inject credentials into a running task.
 
 In Cloudflare open **Workers & Pages → evento-api → Settings → Variables and
 Secrets**. Use **Secret** for sensitive values, save, and deploy the changes.
-If the Worker does not exist yet, create a Hello World Worker named `evento-api`
-first so the secrets can be configured before uploading the application.
+The API returns HTTP 503 until all five required secrets are set. Deploy the
+secrets together to activate it. The frontend loads the home feed at request
+time, so the next visit can pick up the newly configured API.
+
+This branch sets the API origin to `https://evento-api.yashasvibansal03.workers.dev`
+and the web origin to `https://evento-web.yashasvibansal03.workers.dev` in
+`server/wrangler.jsonc`. If moving to custom domains, update the three origin
+settings there and rebuild with the new public frontend variables.
 
 | Names | Cloudflare type | Purpose |
 | --- | --- | --- |
@@ -53,7 +59,7 @@ configuration causes uploads to fail explicitly. Existing files stored on an
 old server's disk are not copied by this deployment. Existing Cloudinary files
 continue to use their stored URLs and keys.
 
-Payments use the application's mock path when Razorpay credentials are absent.
+Production payment routes return HTTP 503 when Razorpay credentials are absent.
 Email uses console delivery when Resend is absent. Supply the live integration
 credentials before accepting payments or relying on customer email.
 
@@ -65,8 +71,8 @@ Runtime settings alone cannot change a value compiled into a Next.js browser bun
 
 | Name | Value |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `https://<backend-host>/api/v1` |
-| `NEXT_PUBLIC_SITE_URL` | `https://<frontend-host>` |
+| `NEXT_PUBLIC_API_URL` | `https://evento-api.yashasvibansal03.workers.dev/api/v1` |
+| `NEXT_PUBLIC_SITE_URL` | `https://evento-web.yashasvibansal03.workers.dev` |
 | `NEXT_PUBLIC_SITE_NAME` | `Tixit`, or your preferred brand |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | The matching payment key ID, when enabled |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | The matching Google client ID, when enabled |
