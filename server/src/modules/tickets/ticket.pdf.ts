@@ -53,7 +53,8 @@ export function renderTicketsPdf(
     if (qrBase64) {
       const qrSize = 150;
       const qrX = PAGE_WIDTH - qrSize - 48;
-      doc.image(Buffer.from(qrBase64, 'base64'), qrX, 150, { width: qrSize, height: qrSize });
+      // Data URLs work with both Node PDFKit and its self-contained Worker bundle.
+      doc.image(ticket.qrDataUrl, qrX, 150, { width: qrSize, height: qrSize });
       doc
         .fontSize(8)
         .font('Helvetica')

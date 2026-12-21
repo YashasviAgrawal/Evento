@@ -28,6 +28,9 @@ interface PageProps {
  * Posts published later are still rendered on demand and then cached.
  */
 export async function generateStaticParams() {
+  // Detail requests increment view counters. Cloudflare deployment builds
+  // render these pages on demand so a build cannot change database data.
+  if (process.env.CLOUDFLARE_DEPLOYMENT === '1') return [];
   const posts = await fetchPublic<BlogPostCard[]>('/blog/feed', undefined, 600);
   return (posts ?? []).map((post) => ({ slug: post.slug }));
 }

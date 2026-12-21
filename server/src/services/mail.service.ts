@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
-import { query } from '../db/pool';
+import { query, runInBackground } from '../db/pool';
 import { renderTemplate, type TemplateName, type TemplateData } from './mail.templates';
 
 const client = env.mail.enabled ? new Resend(env.mail.resendApiKey) : null;
@@ -77,5 +77,5 @@ export async function sendMail<T extends TemplateName>(input: SendMailInput<T>):
  * booking confirmation is returned to the customer immediately.
  */
 export function sendMailAsync<T extends TemplateName>(input: SendMailInput<T>): void {
-  void sendMail(input).catch((err) => logger.error({ err }, 'Background email failed'));
+  runInBackground(sendMail(input).catch((err) => logger.error({ err }, 'Background email failed')));
 }

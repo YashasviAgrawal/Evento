@@ -1,4 +1,4 @@
-import { query, queryOne } from '../../db/pool';
+import { query, queryOne, runInBackground } from '../../db/pool';
 import { logger } from '../../config/logger';
 import { NotFoundError, ConflictError } from '../../utils/errors';
 import { slugify } from '../../utils/ids';
@@ -208,9 +208,9 @@ export async function getPublishedPostBySlug(slug: string): Promise<BlogPostDeta
 
   // Fire-and-forget: a view counter must never fail a page render, and it does
   // not need to be transactional with the read.
-  void query('UPDATE blog_posts SET view_count = view_count + 1 WHERE id = $1', [post.id]).catch(
+  runInBackground(query('UPDATE blog_posts SET view_count = view_count + 1 WHERE id = $1', [post.id]).catch(
     (err) => logger.warn({ err, slug }, 'Failed to increment blog view count'),
-  );
+  ));
 
   return {
     ...toCard(post),

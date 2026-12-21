@@ -1,7 +1,7 @@
 import { asyncHandler, buildPageMeta, ok, paginated } from '../../utils/http';
 import { currentOrganizerId, currentUser } from '../../middleware/auth';
 import { audit } from '../../services/audit.service';
-import { query, queryOne } from '../../db/pool';
+import { query, queryOne, runInBackground } from '../../db/pool';
 import { cached, invalidateCache } from '../../utils/cache';
 import { listAvailableCoupons } from '../coupons/coupon.service';
 import * as eventService from './event.service';
@@ -80,7 +80,7 @@ export const getEvent = asyncHandler(async (req, res) => {
     : await cached(`events:detail:${req.params.slug}`, DETAIL_CACHE_TTL_MS, () =>
         eventService.getEventBySlugOrId(req.params.slug),
       );
-  if (event.status === 'published') void eventService.incrementViewCount(event.id as string);
+  if (event.status === 'published') runInBackground(eventService.incrementViewCount(event.id as string));
   if (!req.user) res.setHeader('Cache-Control', 'public, max-age=20');
   return ok(res, event);
 });

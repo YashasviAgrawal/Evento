@@ -113,6 +113,9 @@ async function storeInCloudinary(buffer: Buffer): Promise<string> {
 }
 
 async function storeLocally(buffer: Buffer, mime: string): Promise<string> {
+  if (env.storage.requireDurableUploads) {
+    throw new ServiceUnavailableError('Configure Cloudinary before uploading documents on Cloudflare', 'STORAGE_NOT_CONFIGURED');
+  }
   await fs.promises.mkdir(privateDir, { recursive: true });
   const filename = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${EXTENSION_BY_MIME[mime] ?? ''}`;
   await fs.promises.writeFile(path.join(privateDir, filename), buffer);

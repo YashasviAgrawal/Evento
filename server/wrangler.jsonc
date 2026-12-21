@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "evento-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "alias": {
+    "pdfkit": "pdfkit/js/pdfkit.standalone.js"
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "UPLOAD_DIR": "/tmp/uploads",
+    "REQUIRE_DURABLE_UPLOADS": "true",
+    "DATABASE_SSL": "true",
+    "PG_POOL_MAX": "2",
+    "OTP_DEV_ECHO": "false",
+    "HTTP_COMPRESSION": "false"
+  }
+  // Add URLs and encrypted secrets in the Cloudflare dashboard. See
+  // docs/CLOUDFLARE.md. No schema, seed, cron or migration commands run here.
+}

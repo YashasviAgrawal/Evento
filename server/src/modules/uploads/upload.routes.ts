@@ -124,6 +124,9 @@ function uploadToCloudinary(buffer: Buffer, folder: string): Promise<CloudinaryR
  * which removes any path-traversal surface.
  */
 async function storeLocally(file: Express.Multer.File, folder: string) {
+  if (env.storage.requireDurableUploads) {
+    throw new ServiceUnavailableError('Configure Cloudinary before uploading files on Cloudflare', 'STORAGE_NOT_CONFIGURED');
+  }
   const extension = EXTENSION_BY_MIME[file.mimetype] ?? '.bin';
   const filename = `${folder}-${Date.now()}-${crypto.randomBytes(8).toString('hex')}${extension}`;
   const target = path.join(uploadDir, filename);

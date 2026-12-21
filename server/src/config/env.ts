@@ -68,10 +68,12 @@ export const env = {
   webBaseUrl: str('WEB_BASE_URL', 'http://localhost:3000'),
   corsOrigins: list('CORS_ORIGINS', ['http://localhost:3000']),
   logLevel: str('LOG_LEVEL', isProd ? 'info' : 'debug'),
+  httpCompression: bool('HTTP_COMPRESSION', true),
 
   db: {
     url: str('DATABASE_URL', 'postgresql://evento:evento@127.0.0.1:5432/evento'),
     ssl: bool('DATABASE_SSL', false),
+    ca: optional('DATABASE_CA_CERT'),
     poolMax: num('PG_POOL_MAX', 10),
   },
 
@@ -138,6 +140,7 @@ export const env = {
   },
 
   storage: {
+    requireDurableUploads: bool('REQUIRE_DURABLE_UPLOADS', false),
     cloudName: optional('CLOUDINARY_CLOUD_NAME'),
     apiKey: optional('CLOUDINARY_API_KEY'),
     apiSecret: optional('CLOUDINARY_API_SECRET'),

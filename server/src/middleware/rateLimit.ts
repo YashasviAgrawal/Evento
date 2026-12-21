@@ -1,5 +1,5 @@
 import rateLimit, { type Options } from 'express-rate-limit';
-import type { Request } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { env } from '../config/env';
 import { TooManyRequestsError } from '../utils/errors';
 
@@ -8,15 +8,21 @@ import { TooManyRequestsError } from '../utils/errors';
  * Behind more than one API process, swap the store for the Redis store —
  * that is the only change required.
  */
-function build(options: Partial<Options> & { windowMs: number; limit: number }) {
-  return rateLimit({
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    // Disabling limits under test keeps the suite from flaking on the 20th call.
-    skip: () => env.isTest,
-    handler: (_req, _res, next) => next(new TooManyRequestsError(options.message as string | undefined)),
-    ...options,
-  });
+function build(options: Partial<Options> & { windowMs: number; limit: number }): RequestHandler {
+  // Workers permit timers only inside a request. The memory store starts a
+  // cleanup timer, so construct it lazily on the first request in the isolate.
+  let limiter: ReturnType<typeof rateLimit> | undefined;
+  return (req, res, next) => {
+    limiter ??= rateLimit({
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      // Disabling limits under test keeps the suite from flaking on the 20th call.
+      skip: () => env.isTest,
+      handler: (_req, _res, next) => next(new TooManyRequestsError(options.message as string | undefined)),
+      ...options,
+    });
+    return limiter(req, res, next);
+  };
 }
 
 /** Broad protection for the whole API surface. */

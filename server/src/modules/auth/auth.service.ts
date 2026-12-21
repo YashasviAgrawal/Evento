@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
-import { query, queryOne, withTransaction } from '../../db/pool';
+import { query, queryOne, withTransaction, runInBackground } from '../../db/pool';
 import {
   BadRequestError,
   ConflictError,
@@ -221,7 +221,7 @@ function notifyAdminsOfOrganizerSignup(user: UserRow): void {
         (r) => r.rows,
       );
 
-  recipients
+  runInBackground(recipients
     .then((rows) => {
       for (const admin of rows) {
         sendMailAsync({
@@ -237,7 +237,7 @@ function notifyAdminsOfOrganizerSignup(user: UserRow): void {
         });
       }
     })
-    .catch((err) => logger.error({ err }, 'Failed to notify admins of organizer signup'));
+    .catch((err) => logger.error({ err }, 'Failed to notify admins of organizer signup')));
 }
 
 /**

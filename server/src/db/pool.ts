@@ -1,4 +1,5 @@
 import { Pool, types, type PoolClient, type QueryResultRow } from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 
@@ -12,18 +13,49 @@ import { logger } from '../config/logger';
 types.setTypeParser(types.builtins.INT8, (value) => Number.parseInt(value, 10));
 types.setTypeParser(types.builtins.NUMERIC, (value) => Number.parseFloat(value));
 
-export const pool = new Pool({
-  connectionString: env.db.url,
-  max: env.db.poolMax,
-  ssl: env.db.ssl ? { rejectUnauthorized: false } : undefined,
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 10_000,
-  application_name: 'tixit-api',
-});
+function createPool(): Pool {
+  const instance = new Pool({
+    connectionString: env.db.url,
+    max: env.db.poolMax,
+    ssl: env.db.ssl ? { rejectUnauthorized: true, ca: env.db.ca } : undefined,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+    application_name: 'tixit-api',
+  });
 
-pool.on('error', (err) => {
-  logger.error({ err }, 'Unexpected error on idle PostgreSQL client');
-});
+  instance.on('error', (err) => {
+    logger.error({ err }, 'Unexpected error on idle PostgreSQL client');
+  });
+  return instance;
+}
+
+export const pool = createPool();
+const requestPool = new AsyncLocalStorage<{ pool: Pool; pending: Promise<unknown>[] }>();
+const activePool = () => requestPool.getStore()?.pool ?? pool;
+
+/** Keep asynchronous mail and counter updates alive after a Worker response. */
+export function runInBackground(task: Promise<unknown>): void {
+  requestPool.getStore()?.pending.push(task);
+  void task.catch((err) => logger.error({ err }, 'Background task failed'));
+}
+
+/** Workers TCP connections belong to the request that opened them. */
+export async function withRequestPool<T>(
+  task: () => Promise<T>,
+  waitUntil: (task: Promise<unknown>) => void,
+): Promise<T> {
+  const scoped = createPool();
+  const scope = { pool: scoped, pending: [] as Promise<unknown>[] };
+  try {
+    return await requestPool.run(scope, task);
+  } finally {
+    waitUntil((async () => {
+      // A background task can enqueue another task, such as an admin email.
+      while (scope.pending.length) await Promise.allSettled(scope.pending.splice(0));
+      await scoped.end();
+    })());
+  }
+}
 
 /**
  * The subset of the pg client surface this codebase uses. Both `PoolClient`
@@ -51,7 +83,7 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
 ): Promise<{ rows: T[]; rowCount: number | null }> {
   const startedAt = process.hrtime.bigint();
   try {
-    const result = await pool.query<T>(text, params as unknown[]);
+    const result = await activePool().query<T>(text, params as unknown[]);
     return { rows: result.rows, rowCount: result.rowCount };
   } finally {
     const ms = Number(process.hrtime.bigint() - startedAt) / 1e6;
@@ -83,7 +115,7 @@ export async function withTransaction<T>(
   const retries = options.retries ?? 2;
 
   for (let attempt = 0; ; attempt += 1) {
-    const client = await pool.connect();
+    const client = await activePool().connect();
     try {
       await client.query('BEGIN');
       const result = await fn(client);
@@ -107,7 +139,7 @@ export async function withTransaction<T>(
 
 export async function healthcheck(): Promise<boolean> {
   try {
-    await pool.query('SELECT 1');
+    await activePool().query('SELECT 1');
     return true;
   } catch (err) {
     logger.error({ err }, 'Database healthcheck failed');

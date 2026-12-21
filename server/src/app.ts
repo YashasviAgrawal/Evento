@@ -58,7 +58,8 @@ export function createApp(): Express {
     }),
   );
 
-  app.use(compression());
+  // Cloudflare handles transfer compression for Worker responses.
+  if (env.httpCompression) app.use(compression());
   app.use(cookieParser());
 
   /**
@@ -112,7 +113,7 @@ export function createApp(): Express {
         integrations: {
           razorpay: env.razorpay.enabled ? 'live' : 'mock',
           email: env.mail.enabled ? 'resend' : 'console',
-          storage: env.storage.cloudinaryEnabled ? 'cloudinary' : 'local',
+          storage: env.storage.cloudinaryEnabled ? 'cloudinary' : env.storage.requireDurableUploads ? 'unconfigured' : 'local',
           googleAuth: env.google.enabled ? 'configured' : 'disabled',
         },
         timestamp: new Date().toISOString(),
@@ -162,4 +163,4 @@ export function createApp(): Express {
   return app;
 }
 
-export const projectRoot = path.resolve(__dirname, '..');
+export const projectRoot = path.resolve(typeof __dirname === 'undefined' ? process.cwd() : __dirname, '..');
