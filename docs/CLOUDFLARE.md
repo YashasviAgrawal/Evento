@@ -158,3 +158,25 @@ before relying on global account or IP quotas.
 OpenNext currently uses its default cache implementation without extra R2, KV,
 or database resources. Cloudflare Images is optional. Without that binding, the
 adapter returns original images instead of optimized variants.
+
+## Custom hostname with DNS at One.com
+
+Keep the existing nameservers for `tixit.in`. The Pages project `tixit-app`
+has `app.tixit.in` registered as an external custom domain. At One.com, set
+a single CNAME named `app` to `tixit-app.pages.dev` with the default TTL.
+Check for an existing record at that name before adding it. Leave the apex,
+API and email records alone.
+
+Pages handles HTTPS and passes the original request to `evento-web` through
+the `FRONTEND` service binding. The application and API proxy stay in the
+Worker. Only redeploy Pages when its forwarding code or configuration changes.
+From the repository root with the web dependencies installed, run
+
+```sh
+cd cloudflare-pages
+../web/node_modules/.bin/wrangler pages deploy --project-name tixit-app --branch deploy/cloudflare
+```
+
+After Pages reports the domain active, check HTTPS and the login page.
+Use `NEXT_PUBLIC_SITE_URL=https://app.tixit.in` when rebuilding the frontend
+Worker so canonical links and the sitemap use this hostname.
